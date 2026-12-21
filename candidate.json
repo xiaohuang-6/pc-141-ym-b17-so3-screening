@@ -1,0 +1,62 @@
+{
+  "problem": "PC-141",
+  "node": "YM-B17",
+  "title": "All-beta strong-coupling fundamental screening for SO(3) lattice Yang-Mills (d >= 3), explicit certified constants beta_*(d) = (10d)^{-64}, and independent audit of arXiv:2605.16162v1/v2",
+  "claim_type": "complete_solution_and_strengthening",
+  "which_open_part": "Resolves YM-B17 completely for the isotropic SO(3) Wilson model on Z^d (d >= 3) with exponent beta sum_{p in P^+} Re Tr U_p, and strictly strengthens both YM-B17 and arXiv:2605.16162v2 by removing the Lebesgue-almost-every beta quantifier: proves sup_{R >= 1} V_beta(R) <= 4(4 log(1/a_1(beta)) + h_0(beta) + log z_0(beta)) <= 16 log(3/beta) + 1 < infty for EVERY beta in (0, beta_*(d)) with explicit certified beta_*(d) = (10 d)^{-64}. Also provides a self-contained Penrose-Kotecky-Preiss bulk expansion proof, uniqueness of the infinite-volume Gibbs measure, full v1/v2 audit (including the 1-plaquette transverse septum excitation of relative weight +beta/2 dominating the 4-plaquette cube bump beta^4/81), and exact Fraction + flint.arb (360 dps, man_exp() outward rounding) verification.",
+  "main_results": {
+    "ae_quantifier_removed": true,
+    "beta_star_universal": "(10*d)^(-64) for all integers d >= 3",
+    "potential_upper_bound_universal": "4*(4*log(1/a_1(beta)) + h_0(beta) + log(z_0(beta))) <= 16*log(3/beta) + 1",
+    "square_decay_prefactor_lb": "z_0(beta)^8 * exp(8*h_0(beta)) * b_0(beta)^4 / (3 * N_d^3 * (3*(d-1))^4)",
+    "d3_beta_star": "[2.91232e-95, 2.91233e-95]",
+    "d3_eps_tot_ub": "2.670e-69",
+    "d3_eps_1_ub": "1.082e-67",
+    "d3_Ec_tot_ub": "2.504e-3",
+    "d3_M_exact_ub": "3.50041e+3",
+    "d3_M_simple_ub": "3.50140e+3",
+    "d3_sharp_beta": "[1.91077e-83, 1.91078e-83]",
+    "d3_sharp_M_exact_ub": "3.06506e+3",
+    "d4_beta_star": "[2.93873e-103, 2.93874e-103]",
+    "d4_eps_tot_ub": "4.383e-74",
+    "d4_eps_1_ub": "1.775e-72",
+    "d4_Ec_tot_ub": "6.252e-4",
+    "d4_M_exact_ub": "3.79500e+3",
+    "d4_M_simple_ub": "3.79599e+3",
+    "d4_sharp_beta": "[1.92592e-90, 1.92593e-90]",
+    "d4_sharp_M_exact_ub": "3.32282e+3",
+    "universal_u_kp_ub": "7.49e-46",
+    "universal_fac_bulk_ub": "2.80e-39",
+    "universal_fm_ub": "3.19e-62",
+    "universal_fm_cor_ub": "5.65e-71",
+    "universal_Ec_bare_over_rhs_ub": "6.50e-8",
+    "universal_w_q_ub": "4.04e-93",
+    "corner_cube_tensor": "(1/9) delta_{cc'} delta_{dd'} (scalar contraction = 1; clean 4x4 = 2(d-2)/3)",
+    "septum_excitation_ratio": "+1/2 * beta (vs v2 4-plaquette cube bump +1/81 * beta^4)",
+    "v1_tube_integral_error_factor": "3^(2*|ell|-6)",
+    "w11_taylor_through_b4": "[0, 1/3, 1/6, 0, -1/18]",
+    "tamper_tests_caught": 5,
+    "exact_reproducible": true,
+    "check_output_sha256": "e7a21685c5b0844b954df8df14d3a252d0111cd61c4ca63aa75ddf877ee0aeee"
+  },
+  "primary_sources": [
+    "arXiv:2605.16162v2",
+    "arXiv:2605.16162v1"
+  ],
+  "concurrent_github_check": {
+    "repository": "OpenRSI-Foundation/physics-commons",
+    "ym_b17_solution_issues": [],
+    "arxiv_2605_16162_issues": [],
+    "related_non_duplicate_issues": [4220, 4258]
+  },
+  "files": [
+    "README.md",
+    "proof.md",
+    "verify.py",
+    "verify.sh",
+    "check_output.txt",
+    "log.md",
+    "candidate.json",
+    "refs/verification.json"
+  ]
+}
