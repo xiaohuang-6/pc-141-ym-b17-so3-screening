@@ -10,27 +10,32 @@
   Corner-cube tensor = (1/9) delta_{cc'} delta_{dd'} (scalar sum = 1); clean 4x4 = (1/3) Tr(C_mat^4) = 2(d-2)/3: EXACT PASS
   Exact signed cube-adjacency identity M = 2I - FF^T (d=3,4,5,6): EXACT PASS
   Exhaustive d=3 corner check (<=4 plaq, 18 candidates): only C_0 + vanishing {p1,s_in,s_out} (q_L=q_R), only vanishing {p1,s_in,s_out'} (q_L!=q_R): EXACT PASS
+=== [2b] Finite-volume 16x16 Section 4.1 decomposition checks ===
+  16x16 clean tube: old full-slab=0/56, revised (BC1)+(BC2)=56/56; b_2 disjoint from C_0; |C|=240<=16n: EXACT PASS
+  Asymmetric septum (14/14 side-1 clean), bridge r=7 (len=34=2n+2, exc=54), flat=256: EXACT PASS
+  Corner lollipop pair deg(e*)=2 (P_core needs x_g,x_c, Delta_cor=+1); 4-way partition (7 plaq tests): EXACT PASS
 === [3] Tube integral, v1/v2 audit, and small-rectangle leading expansions ===
   Tube integral I_ell(1_T) = 3^{-4|ell|+15} (n=4,6,100); v1 overstates by 3^{2|ell|-6}: EXACT PASS
   v2 Proposition 3.1 denominator exponent 5m + |ell| + 1 <= 21|ell| - 79: EXACT PASS
   w(1,1) = sum [Fraction(0, 1), Fraction(1, 3), Fraction(1, 6), Fraction(0, 1), Fraction(-1, 18)] b^k + O(b^5) = a_1(b) + O(b^5) (b^3 coeff = 0!): EXACT PASS
   w(1,2) = a_1(b)^2 + O(b^5) = (1/9)b^2 + (1/9)b^3 + ...; w(2,2) = a_1(b)^4 + O(b^7) = (1/81)b^4 + ...
-  Certified a_1(b) > b/3 (b=1/100, 1/4) and complex alpha_C(1/10) <= 2/10: EXACT PASS
-  Elementary polynomial/macroscopic inequalities (20m^2(m+1)<=240e^m, (3m+10)(3m+11)/2<=55e^m, n>=700): EXACT PASS
+  Corrected Lemma 2.2(3) & Cor 3.2: 3b < 9a_1(b) <= alpha(b) <= 4b, alpha_C(|b|) <= 5|b| (b=1/10): EXACT PASS
+  Elementary polynomial/macroscopic/trigger/comparison checks (720e^m, 66e^m, n>=8000, t_u>=3, vs #4258): EXACT PASS
 === [4] Certified flint.arb bounds (outward via man_exp(), dps=360) ===
   Universal formula: beta_*(d) = (10 d)^{-64}  (all d >= 3)
-  d=   3 beta_*: beta=[2.91232e-95, 2.91233e-95] | a_1 in [9.70774e-96, 9.70775e-96] | eps_tot<=2.670e-69 | eps_1<=1.082e-67 | Ec_tot<=2.504e-3<=2.083e-2 | M_exact<=3.50041e+3<=3.50140e+3
-  d=   4 beta_*: beta=[2.93873e-103, 2.93874e-103] | a_1 in [9.79578e-104, 9.79579e-104] | eps_tot<=4.383e-74 | eps_1<=1.775e-72 | Ec_tot<=6.252e-4<=4.629e-3 | M_exact<=3.79500e+3<=3.79599e+3
-  d=   5 beta_*: beta=[1.84467e-109, 1.84468e-109] | a_1 in [6.14891e-110, 6.14892e-110] | eps_tot<=4.181e-78 | eps_1<=1.694e-76 | Ec_tot<=2.501e-4<=1.736e-3 | M_exact<=4.02349e+3<=4.02448e+3
-  d=   6 beta_*: beta=[1.57877e-114, 1.57878e-114] | a_1 in [5.26258e-115, 5.26259e-115] | eps_tot<=1.729e-81 | eps_1<=7.003e-80 | Ec_tot<=1.251e-4<=8.333e-4 | M_exact<=4.21019e+3<=4.21118e+3
-  d=  10 beta_*: beta=[9.99999e-129, 1.00001e-128] | a_1 in [3.33333e-129, 3.33334e-129] | eps_tot<=3.075e-91 | eps_1<=1.246e-89 | Ec_tot<=2.084e-5<=1.286e-4 | M_exact<=4.73328e+3<=4.73427e+3
-  d=  50 beta_*: beta=[1.84467e-173, 1.84468e-173] | a_1 in [6.14891e-174, 6.14892e-174] | eps_tot<=3.068e-123 | eps_1<=1.243e-121 | Ec_tot<=1.276e-7<=7.230e-7 | M_exact<=6.38134e+3<=6.38233e+3
-  d=1000 beta_*: beta=[9.99999e-257, 1.00001e-256] | a_1 in [3.33333e-257, 3.33334e-257] | eps_tot<=3.511e-184 | eps_1<=1.422e-182 | Ec_tot<=1.505e-11<=8.366e-11 | M_exact<=9.44897e+3<=9.44996e+3
-  d=   3 sharp : beta=[1.91077e-83, 1.91078e-83] | a_1 in [6.36925e-84, 6.36926e-84] | eps_tot<=1.752e-57 | eps_1<=7.093e-56 | Ec_tot<=2.504e-3<=2.083e-2 | M_exact<=3.06506e+3<=3.06605e+3
-  d=   3 b*/10 : beta=[2.91232e-96, 2.91233e-96] | a_1 in [9.70774e-97, 9.70775e-97] | eps_tot<=2.670e-70 | eps_1<=1.082e-68 | Ec_tot<=2.504e-3<=2.083e-2 | M_exact<=3.53725e+3<=3.53824e+3
-  d=   4 sharp : beta=[1.92592e-90, 1.92593e-90] | a_1 in [6.41976e-91, 6.41977e-91] | eps_tot<=2.872e-61 | eps_1<=1.164e-59 | Ec_tot<=6.252e-4<=4.629e-3 | M_exact<=3.32282e+3<=3.32381e+3
-  d=   4 b*/10 : beta=[2.93873e-104, 2.93874e-104] | a_1 in [9.79578e-105, 9.79579e-105] | eps_tot<=4.383e-75 | eps_1<=1.775e-73 | Ec_tot<=6.252e-4<=4.629e-3 | M_exact<=3.83184e+3<=3.83283e+3
-  Universal all-d>=3 certification at beta_*(d)=(10d)^-64: u_kp<=7.49e-46, fac_b<=2.80e-39, fm<=3.19e-62, fm_cor<=5.65e-71, Ec_bare/rhs<=6.50e-8, w_q<=4.04e-93: CERTIFIED PASS
+  d=   3 beta_*: beta=[2.91232e-95, 2.91233e-95] | a_1 in [9.70774e-96, 9.70775e-96] | eps_tot<=7.775e-66 | eps_1<=3.149e-64 | Ec_tot<=2.504e-3<=2.083e-2 | M_exact<=3.50041e+3<=3.50047e+3
+  d=   4 beta_*: beta=[2.93873e-103, 2.93874e-103] | a_1 in [9.79578e-104, 9.79579e-104] | eps_tot<=5.020e-70 | eps_1<=2.033e-68 | Ec_tot<=6.252e-4<=4.629e-3 | M_exact<=3.79500e+3<=3.79506e+3
+  d=   5 beta_*: beta=[1.84467e-109, 1.84468e-109] | a_1 in [6.14891e-110, 6.14892e-110] | eps_tot<=1.300e-73 | eps_1<=5.262e-72 | Ec_tot<=2.501e-4<=1.736e-3 | M_exact<=4.02349e+3<=4.02355e+3
+  d=   6 beta_*: beta=[1.57877e-114, 1.57878e-114] | a_1 in [5.26258e-115, 5.26259e-115] | eps_tot<=1.210e-76 | eps_1<=4.899e-75 | Ec_tot<=1.251e-4<=8.333e-4 | M_exact<=4.21019e+3<=4.21025e+3
+  d=  10 beta_*: beta=[9.99999e-129, 1.00001e-128] | a_1 in [3.33333e-129, 3.33334e-129] | eps_tot<=2.082e-85 | eps_1<=8.431e-84 | Ec_tot<=2.084e-5<=1.286e-4 | M_exact<=4.73328e+3<=4.73334e+3
+  d=  50 beta_*: beta=[1.84467e-173, 1.84468e-173] | a_1 in [6.14891e-174, 6.14892e-174] | eps_tot<=6.227e-113 | eps_1<=2.522e-111 | Ec_tot<=1.276e-7<=7.230e-7 | M_exact<=6.38134e+3<=6.38140e+3
+  d=1000 beta_*: beta=[9.99999e-257, 1.00001e-256] | a_1 in [3.33333e-257, 3.33334e-257] | eps_tot<=6.364e-166 | eps_1<=2.578e-164 | Ec_tot<=1.505e-11<=8.366e-11 | M_exact<=9.44897e+3<=9.44903e+3
+  d=   3 b*/10 : beta=[2.91232e-96, 2.91233e-96] | a_1 in [9.70774e-97, 9.70775e-97] | eps_tot<=7.775e-67 | eps_1<=3.149e-65 | Ec_tot<=2.504e-3<=2.083e-2 | M_exact<=3.53725e+3<=3.53731e+3
+  d=   4 b*/10 : beta=[2.93873e-104, 2.93874e-104] | a_1 in [9.79578e-105, 9.79579e-105] | eps_tot<=5.020e-71 | eps_1<=2.033e-69 | Ec_tot<=6.252e-4<=4.629e-3 | M_exact<=3.83184e+3<=3.83190e+3
+  d=   7 beta_*: beta=[8.19833e-119, 8.19834e-119] | a_1 in [2.73277e-119, 2.73278e-119] | eps_tot<=2.979e-79 | eps_1<=1.207e-77 | Ec_tot<=7.144e-5<=4.629e-4 | M_exact<=4.36804e+3<=4.36810e+3
+  d=   8 beta_*: beta=[1.59309e-122, 1.59310e-122] | a_1 in [5.31030e-123, 5.31031e-123] | eps_tot<=1.540e-81 | eps_1<=6.235e-80 | Ec_tot<=4.465e-5<=2.834e-4 | M_exact<=4.50478e+3<=4.50484e+3
+  d=   9 beta_*: beta=[8.48163e-126, 8.48164e-126] | a_1 in [2.82721e-126, 2.82722e-126] | eps_tot<=1.420e-83 | eps_1<=5.749e-82 | Ec_tot<=2.977e-5<=1.860e-4 | M_exact<=4.62539e+3<=4.62545e+3
+  Universal all-d>=3 certification at beta_*(d)=(10d)^-64: u_kp<=1.81e-45, fac_b<=2.80e-39, fm<=1.31e-56, fm_cor<=2.28e-68, Ec_disj/rhs<=1.93e-1, Ec_in/rhs(d>=10)<=9.27e-13, w_q<=9.74e-93, big<=2.42e-38, mac_gap>=2.92e-2: CERTIFIED PASS
 === [5] Tamper tests (every deliberate corruption MUST raise) ===
 === [2] Exact clean-slab, excitations, 1x2 transitions, and M = 2I - FF^T ===
   Clean-slab exact identity (3 a_1)^4 * E[e_{ab} prod f_r] = a_1^4 m_hat_a(Q_b) m_hat_b(Q_t): EXACT PASS
@@ -38,14 +43,38 @@
   Corner-cube tensor = (1/9) delta_{cc'} delta_{dd'} (scalar sum = 1); clean 4x4 = (1/3) Tr(C_mat^4) = 2(d-2)/3: EXACT PASS
   Exact signed cube-adjacency identity M = 2I - FF^T (d=3,4,5,6): EXACT PASS
   [CAUGHT] corner_C0: missing corner cube C_0 in exhaustive d=3 check
+=== [2b] Finite-volume 16x16 Section 4.1 decomposition checks ===
+  [CAUGHT] full_slab_old: asserting old full-slab definition yields >=1 clean edge on 16x16
+=== [2b] Finite-volume 16x16 Section 4.1 decomposition checks ===
+  [CAUGHT] corner_lollipop_x1n: asserting old buggy x_1=n corner lollipop gives deg(e*)=1
+=== [2b] Finite-volume 16x16 Section 4.1 decomposition checks ===
+  [CAUGHT] scor_missing_perp: using old S_cor omitting perpendicular slabs on [n-1,n]x[5,6]x{0}
+=== [2b] Finite-volume 16x16 Section 4.1 decomposition checks ===
+  [CAUGHT] gmac_missing_4x: claiming |C|<=4n on clean 16x16 tube
 === [3] Tube integral, v1/v2 audit, and small-rectangle leading expansions ===
   [CAUGHT] tube_v1: substituting v1 tube integral 3^{-2|ell|+9}
+=== [3] Tube integral, v1/v2 audit, and small-rectangle leading expansions ===
+  Tube integral I_ell(1_T) = 3^{-4|ell|+15} (n=4,6,100); v1 overstates by 3^{2|ell|-6}: EXACT PASS
+  v2 Proposition 3.1 denominator exponent 5m + |ell| + 1 <= 21|ell| - 79: EXACT PASS
+  w(1,1) = sum [Fraction(0, 1), Fraction(1, 3), Fraction(1, 6), Fraction(0, 1), Fraction(-1, 18)] b^k + O(b^5) = a_1(b) + O(b^5) (b^3 coeff = 0!): EXACT PASS
+  w(1,2) = a_1(b)^2 + O(b^5) = (1/9)b^2 + (1/9)b^3 + ...; w(2,2) = a_1(b)^4 + O(b^7) = (1/81)b^4 + ...
+  Corrected Lemma 2.2(3) & Cor 3.2: 3b < 9a_1(b) <= alpha(b) <= 4b, alpha_C(|b|) <= 5|b| (b=1/10): EXACT PASS
+  [CAUGHT] tu3_trigger: claiming max(0,t_u-3) penalizes t_u=3
+=== [3] Tube integral, v1/v2 audit, and small-rectangle leading expansions ===
+  Tube integral I_ell(1_T) = 3^{-4|ell|+15} (n=4,6,100); v1 overstates by 3^{2|ell|-6}: EXACT PASS
+  v2 Proposition 3.1 denominator exponent 5m + |ell| + 1 <= 21|ell| - 79: EXACT PASS
+  w(1,1) = sum [Fraction(0, 1), Fraction(1, 3), Fraction(1, 6), Fraction(0, 1), Fraction(-1, 18)] b^k + O(b^5) = a_1(b) + O(b^5) (b^3 coeff = 0!): EXACT PASS
+  w(1,2) = a_1(b)^2 + O(b^5) = (1/9)b^2 + (1/9)b^3 + ...; w(2,2) = a_1(b)^4 + O(b^7) = (1/81)b^4 + ...
+  [CAUGHT] alpha_missing_2b: substituting missing-2*beta expression (2b+1)(e^b-1)
 === [4] Certified flint.arb bounds (outward via man_exp(), dps=360) ===
   Universal formula: beta_*(d) = (10 d)^{-64}  (all d >= 3)
   [CAUGHT] a1_bound: claiming false inequality a_1(b) > b
 === [4] Certified flint.arb bounds (outward via man_exp(), dps=360) ===
   Universal formula: beta_*(d) = (10 d)^{-64}  (all d >= 3)
   [CAUGHT] kp_fail: forcing impossible Kotecky-Preiss target <= 0
+=== [4] Certified flint.arb bounds (outward via man_exp(), dps=360) ===
+  Universal formula: beta_*(d) = (10 d)^{-64}  (all d >= 3)
+  [CAUGHT] gmac_fail: forcing impossible G_mac^sm exponent target <= 0
 === [4] Certified flint.arb bounds (outward via man_exp(), dps=360) ===
   Universal formula: beta_*(d) = (10 d)^{-64}  (all d >= 3)
   [CAUGHT] beta_too_large: setting beta_*(3) = 1/2
