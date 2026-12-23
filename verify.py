@@ -15,16 +15,18 @@ Verifies:
      arXiv:2605.16162v1's erroneous 3^{-2|ell|+9}), v2 denominator bound, and
      exact leading Taylor series of w(1,1), w(1,2), w(2,2) plus Bessel I_j check.
   5. Certified flint.arb outward-rounded verification (via arb man_exp()) of
-     every inequality in the all-beta proof for beta_*(d) = (10 d)^{-64}:
+     every inequality in the all-beta proof for beta_*(d) = (10 d)^{-128}:
      corrected Lemma 2.2(3) & Corollary 3.2 character sums (no missing 2*beta),
-     d = 3, 4, 5, 6, 10, 50, 1000, k>=2 boundary KP check, disconnected w(1,1)
-     bound, E_arch single-side & corner bounds, P_in^sh != empty corner bound,
-     G_mac^big (|C|>=17n) and G_mac^sm (|C|<17n) macroscopic bounds, #4258
-     additive-constant comparison, and explicit M(beta, d) = 16 log(3/beta) + 0.07.
+     d = 3, 4, 5, 6, 7, 8, 9, 10, 50, 1000, k>=2 boundary KP check, disconnected
+     w(1,1) bound, E_arch single-side & corner bounds, disjoint-budget
+     P_in^sh != empty corner bound (separating Q_c^{bdry}, P_rest^{bdry},
+     B_end, U_unc, and eps_in), G_mac^big (|C|>=17n) and G_mac^sm (|C|<17n)
+     macroscopic bounds, #4258 additive-constant comparison, and explicit
+     M(beta, d) = 16 log(3/beta) + 0.07.
   6. Finite-volume 16x16 Section 4.1 decomposition checks (old full-slab = 0/56
      clean vs revised (BC1)+(BC2) = 56/56 clean, asymmetric septum, bridge at
      r=7, corner shared edge b_2, corner lollipop unmatched edges, flat square).
-  7. Deterministic tamper tests (8/8) verifying deliberate corruptions fail.
+  7. Deterministic tamper tests (13/13) verifying deliberate corruptions fail.
 """
 from __future__ import annotations
 
@@ -36,7 +38,7 @@ from fractions import Fraction
 
 from flint import arb, ctx
 
-ctx.dps = 360
+ctx.dps = 600
 
 
 # ---------------------------------------------------------------------------
@@ -901,7 +903,27 @@ def _verify_part3_tube_and_small_loops(tamper: str | None = None) -> None:
             assert Fraction(w_m4_in) >= Fraction(a + 1, 4) + Fraction(3, 8) * max(0, t - 2)
     #   Compare additive constant against #4258 (4 log 162 = 16 log 3 + 4 log 2):
     assert 16 * arb(3).log() + arb(7) / 100 < 4 * arb(162).log()
-    print("  Elementary polynomial/macroscopic/trigger/comparison checks (720e^m, 66e^m, n>=8000, t_u>=3, vs #4258): EXACT PASS")
+    #   Revision 2 disjoint Ec_bare_in helper inequalities:
+    #     - subset marking: sum_{j=0}^r C(P, j) <= 10^r e^{0.1 P} (r = 3, 4)
+    #     - trigger/unshared rounding: ceil(k/4) + (3/8) max(0, D-2) + (1/4) max(0, U-3)
+    #       <= ceil(k/4) + max(0, (3/8)D + (1/4)U - 3/4) for all D, U >= 0
+    #     - B_end boundary hub edge: max(1, t - 3) >= 1 + (3/8) max(0, t - 4)
+    #     - Theorem 1 overlapping-corner tail crossover: (n/4 - 51)/12 = n/48 - 17/4 >= n/48 - 5
+    for P in range(0, 26):
+        s4 = sum(math.comb(P, j) for j in range(0, min(P, 4) + 1))
+        s3 = sum(math.comb(P, j) for j in range(0, min(P, 3) + 1))
+        assert arb(s4) <= (arb(10) ** 4) * (arb(P) / 10).exp()
+        assert arb(s3) <= (arb(10) ** 3) * (arb(P) / 10).exp()
+    for D in range(0, 9):
+        for U in range(0, 9):
+            lhs_du = Fraction(3, 8) * max(0, D - 2) + Fraction(1, 4) * max(0, U - 3)
+            rhs_du = max(Fraction(0), Fraction(3, 8) * D + Fraction(1, 4) * U - Fraction(3, 4))
+            assert lhs_du <= rhs_du
+    for t in range(0, 11):
+        assert Fraction(max(1, t - 3)) >= Fraction(1) + Fraction(3, 8) * max(0, t - 4)
+    assert Fraction(8000 // 4 - 51, 12) == Fraction(8000, 48) - Fraction(17, 4)
+    assert Fraction(8000, 48) - Fraction(17, 4) >= Fraction(8000, 48) - 5 > 0
+    print("  Elementary polynomial/macroscopic/trigger/disjoint-corner/vs-#4258 checks: EXACT PASS")
 
 
 def _verify_one_dim(d_int: int, beta_arb: arb, label: str, tamper: str | None = None) -> dict:
@@ -980,7 +1002,8 @@ def _verify_one_dim(d_int: int, beta_arb: arb, label: str, tamper: str | None = 
     B_bulk = 2 * eps_bulk
     c_b = c_1 + 4 * N_d * c_2
     c_c = 4 * N_d * c_2 + 16
-    assert c_b * B_bulk <= arb(1) / 10
+    assert c_b * B_bulk <= arb(1) / 100
+    assert B_bulk <= a_kp
     assert c_c * (B_bulk + B_bare) <= arb(1) / 10
     eps_total = B_bare + c_2 * N_d * B_bulk
     assert eps_total <= eps_target
@@ -1006,36 +1029,64 @@ def _verify_one_dim(d_int: int, beta_arb: arb, label: str, tamper: str | None = 
     assert fm_cor < arb(1) / 5
     Ec_bare_disj = (N_d ** 2) * K0_cor * (fm_cor / (1 - fm_cor))
 
-    # 6b. Local corner bound (P_in^sh != empty): exact k = |E_1^cor| >= 2, m = ceil(k/4), x = 9/10!
-    #     Uses M1_in (no theta split; sum_{j>=1} (2j+1)/j! r^{j-1} <= 3 + r(3e-4)), 16 a_kp N_inc in e_edge,
-    #     clean non-overlapping 1/3+1/3+1/3 split of |P_rest| (beta^{1/6} for E_2^rest, beta^{1/3} for E_arch^cor),
-    #     and explicit gap factor 1/(1 - rho2_in - rho_arch_in) <= 1.01 (1.01^5 in c_in_step, 1.01^2 < 2).
-    x_in = arb(9) / 10
-    r0_in = (a_kp * N_inc).exp() * beta_arb
+    # 6b. Local corner bound (P_in^sh != empty): 100% disjoint power-of-beta split!
+    #     Partitions P_1^cor = P_slab^cor U Q_c^{bdry} U Q_c^{free} U P_rest^{bdry} U P_rest^{free}.
+    #     Uses eps_in = 0.01 (lam = 0.99) for M1_in spin sum (charging beta^{-eps_in(k+4)} since P >= 3k),
+    #     x_in = 1/5, eta_p = eta_in * e^{0.2} (marking <=4 S_bdry + <=3 U_unc witness plaquettes, factor 10^7),
+    #     e2_fac^8 (<=4 non-{p1,pL,pR} bdry plaquettes, <=2 E2 cubes each) * arch_fac^7 (<=4 P_rest^{bdry} + <=3 U_unc),
+    #     B_end (<=4 edges with t_u <= 4) + max(0, Delta_tilde_out - 2) => 4 * t_real^10 * (2.04 * t_real^2)^k,
+    #     full E_2^{trig} root pool inside trig_cube, and disjoint 1/3+1/3+1/3 on P_rest^{free} U Q_c^{free}
+    #     (with 1/6 for E_2^{free} and 1/6 for E_arch^{free}, covering (1,2)-plaquettes crossing 2 slabs and U_unc=1/6+1/12).
+    eps_in = arb(1) / 100
+    lam_in = 1 - eps_in  # 0.99
+    x_in = arb(1) / 5
+    r0_in = (2 * a_kp * N_inc).exp() * (beta_arb ** eps_in)
     assert r0_in <= 1
     M1_in = eb2 / (1 - beta_arb) * (3 + r0_in * (3 * e1 - 4))
-    eta_in = e1 * Delta_gr * M1_in * (a_kp * N_inc).exp() / x_in
+    assert M1_in <= arb(32) / 10
+    eta_in = e1 * Delta_gr * M1_in * (2 * a_kp * N_inc).exp() / x_in
+    eta_p = eta_in * (arb(2) / 10).exp()
+    assert eta_p > 1
     g_in = x_in / ((Delta_gr - 1) * (1 - x_in))
-    e_edge = (2 * kappa1 + h0_ub + 16 * a_kp * N_inc + arb(1) / 10).exp()
-    assert e_edge <= (arb(22) / 100).exp()
-    trig_in = 64 * ((eta_in * beta_arb) ** (arb(3) / 8))
+    e_edge = (2 * kappa1 + h0_ub + 16 * a_kp * N_inc + arb(1) / 100).exp()
+    assert e_edge <= (arb(12) / 100).exp()
+    gap_f = arb(1001) / 1000
+    trig_cube = 1 + 2 * ((1 + g_in) ** (16 * d_int - 30)) * e_edge * gap_f
+    t_real = trig_cube ** 3
+    assert t_real / (t_real - 1) <= arb(102) / 100
+    trig_in = t_real * ((eta_p * (beta_arb ** lam_in)) ** (arb(3) / 8))
     assert trig_in < arb(1) / 100
-    gap_f = arb(101) / 100
-    c_in_step = 81 * (eta_in ** 4) * ((1 + g_in) ** (2 * d_int - 2)) * 4 * (64 ** 2) * (2 * N_d) * (e_edge ** 5) * (gap_f ** 5)
-    c_in_pref = (N_d ** 2) * 81 * (eta_in ** 4) * ((1 + g_in) ** (4 * d_int - 4)) * 4 * (e_edge ** 2) * hend_ub.exp() * (gap_f ** 2)
-    rho1_in = c_in_step * ((eta_in * beta_arb) ** (arb(1) / 4))
+    assert 2 * trig_in < arb(1) / 2
+    e2_fac = 1 + 2 * N_d * ((1 + g_in) ** (16 * d_int - 30)) * e_edge * gap_f
+    arch_fac = 1 + 2 * N_d * e_edge * gap_f
+    bdry_fac = (arb(10) ** 7) * (e2_fac ** 8) * (arch_fac ** 7)
+    c_in_step = (
+        81 * (eta_p ** 4) * ((1 + g_in) ** (2 * d_int - 2))
+        * (arb(204) / 100 * (t_real ** 2)) * 2 * e_edge * gap_f * (beta_arb ** (-eps_in))
+    )
+    c_in_pref = (
+        (N_d ** 2) * 81 * (eta_p ** 4) * ((1 + g_in) ** (4 * d_int - 4))
+        * 8 * (e_edge ** 2) * hend_ub.exp() * (gap_f ** 2) * (4 * (t_real ** 10))
+        * bdry_fac * (beta_arb ** (-4 * eps_in))
+    )
+    rho1_in = c_in_step * ((eta_p * (beta_arb ** lam_in)) ** (arb(1) / 4))
     assert rho1_in < arb(1) / 10
+    for k in range(2, 13):
+        assert lam_in * ((k + 3) // 4) - eps_in * (k + 4) > 0
+    assert lam_in / 4 - eps_in > 0
     Ec_in_small = sum(
-        (c_in_pref * (c_in_step ** k) * ((eta_in * beta_arb) ** ((k + 3) // 4)) for k in range(2, 13)),
+        (c_in_pref * (c_in_step ** k) * ((eta_p * (beta_arb ** lam_in)) ** ((k + 3) // 4)) for k in range(2, 13)),
         arb(0),
     )
     Ec_in_tail = c_in_pref * (rho1_in ** 13) / (1 - rho1_in)
-    rho2_in = 8 * N_d * ((1 + g_in) ** (16 * d_int - 30)) * e_edge * ((eta_in * beta_arb) ** (arb(1) / 6))
-    rho_arch_in = 4 * N_d * e_edge * ((eta_in * beta_arb) ** (arb(1) / 3))
+    rho2_in = 8 * N_d * ((1 + g_in) ** (16 * d_int - 30)) * e_edge * ((eta_p * (beta_arb ** lam_in)) ** (arb(1) / 6))
+    rho_arch_in = 4 * N_d * e_edge * ((eta_p * (beta_arb ** lam_in)) ** (arb(1) / 6))
     assert rho2_in + rho_arch_in < arb(1) / 1000
     assert 1 / (1 - rho2_in - rho_arch_in) <= gap_f
     assert (gap_f ** 2) < 2
     Ec_bare_in = 2 * (Ec_in_small + Ec_in_tail)
+    if tamper == "ec_in_p64_fail" and d_int == 5:
+        assert (arb(4) / 3) * Ec_bare_in / (arb(1) / (6 * (d_int - 1) * N_d)) < arb(1) / 4
 
     Ec_bulk_C0 = (hend_ub + a_kp * 6 * N_inc + c_b * B_bulk).expm1()
     assert (-hend_ub - a_kp * 6 * N_inc).exp() >= arb(3) / 4
@@ -1063,10 +1114,11 @@ def _verify_one_dim(d_int: int, beta_arb: arb, label: str, tamper: str | None = 
     M1_mac = eb2 / (1 - beta_arb) * (3 + r0_mac * (3 * e1 - 4))
     eta_m = e1 * Delta_gr * M1_mac * (a_kp * N_inc).exp() / xb
     assert eta_m > 1
-    trig_mac = 64 * (eta_m ** (arb(3) / 8)) * (beta_arb ** (rest_e * arb(3) / 8))
+    t_real_mac = (1 + 2 * ((1 + g) ** (16 * d_int - 30))) ** 3
+    trig_mac = t_real_mac * (eta_m ** (arb(3) / 8)) * (beta_arb ** (rest_e * arb(3) / 8))
     assert trig_mac < arb(1) / 100
     rho1_mac = (
-        81 * (eta_m ** 4) * ((1 + g) ** (2 * d_int - 2)) * 4 * (64 ** 2) * (2 * N_d)
+        81 * (eta_m ** 4) * ((1 + g) ** (2 * d_int - 2)) * 4 * (t_real_mac ** 2) * (2 * N_d)
         * (eta_m ** (arb(1) / 4)) * (beta_arb ** (rest_e / 4 - eps_j))
     )
     rho2_mac = 8 * N_d * ((1 + g) ** (16 * d_int - 30)) * (eta_m ** (arb(1) / 2)) * (beta_arb ** (rest_e / 4))
@@ -1113,65 +1165,74 @@ def _verify_one_dim(d_int: int, beta_arb: arb, label: str, tamper: str | None = 
 
 
 def _verify_part4_certified_bounds(tamper: str | None = None) -> None:
-    print("=== [4] Certified flint.arb bounds (outward via man_exp(), dps=360) ===")
-    print("  Universal formula: beta_*(d) = (10 d)^{-64}  (all d >= 3)")
+    print("=== [4] Certified flint.arb bounds (outward via man_exp(), dps=600) ===")
+    p_exp = 128
+    print("  Universal formula: beta_*(d) = (10 d)^{-128}  (all d >= 3)")
     for d in [3, 4, 5, 6, 10, 50, 1000]:
-        b_star = arb(1) / (arb(10 * d) ** 64)
+        b_star = arb(1) / (arb(10 * d) ** p_exp)
         if tamper == "beta_too_large" and d == 3:
             b_star = arb(1) / 2
+        if tamper == "ec_in_p64_fail" and d == 5:
+            b_star = arb(1) / (arb(10 * d) ** 64)
         _verify_one_dim(d, b_star, f"d={d:4d} beta_*", tamper=tamper)
     for d in [3, 4]:
-        b_sample = arb(1) / (arb(10) * (arb(10 * d) ** 64))
+        b_sample = arb(1) / (arb(10) * (arb(10 * d) ** p_exp))
         _verify_one_dim(d, b_sample, f"d={d:4d} b*/10 ", tamper=tamper)
     # Also verify exact Ec_bare_in for intermediate dimensions d = 7, 8, 9 (bridging to universal d >= 10):
     for d in [7, 8, 9]:
-        _verify_one_dim(d, arb(1) / (arb(10 * d) ** 64), f"d={d:4d} beta_*", tamper=tamper)
+        _verify_one_dim(d, arb(1) / (arb(10 * d) ** p_exp), f"d={d:4d} beta_*", tamper=tamper)
 
-    # Exact analytic dominating bounds valid for ALL integers d >= 3 at |beta| <= (10 d)^{-64}:
+    # Exact analytic dominating bounds valid for ALL integers d >= 3 at |beta| <= (10 d)^{-128}:
     for d in [3, 4, 5, 10, 100]:
         assert 2 * (d - 1) + 8 * (16 * d - 30) + 2 * (8 * d - 12) <= 146 * d
         assert 2 * (d - 1) + 2 * (16 * d - 30) <= 34 * d
         assert 8 * d - 13 >= Fraction(11, 3) * d
         assert 2 * d - 2 <= 2 * d
         assert 32 * d - 60 <= 32 * d
+        assert Fraction(4 * (16 * d - 30), 8 * d - 13) < 8
+        assert 15 * (8 * d - 11) + 16 * (2 * (d - 1) * (d - 2)) * (8 * d - 11) <= 376 * (d ** 3)
     e1 = arb(1).exp()
     M1_u = arb(101) / 100 * (3 * e1 - 1)
     # (A) Universal complex KP check using alpha_C(|beta|) <= 5|beta| => u_kp <= 41 e d sqrt(|beta|):
-    u_kp_u = 41 * e1 * (arb(10) ** (-32)) * (arb(3) ** (-31))
+    u_kp_u = 41 * e1 * (arb(10) ** (-64)) * (arb(3) ** (-63))
     assert u_kp_u < arb(1) / 2
-    kp_univ_int = 4 * 3200 * ((41 * e1 * (arb(10) ** (-32))) ** 6) * (arb(3) ** (-182))
-    kp_univ_bdry = 4 * 3200 * ((41 * e1 * (arb(10) ** (-32))) ** 2) * (arb(3) ** (-58))
+    kp_univ_int = 4 * 3200 * ((41 * e1 * (arb(10) ** (-64))) ** 6) * (arb(3) ** (-374))
+    kp_univ_bdry = 4 * 3200 * ((41 * e1 * (arb(10) ** (-64))) ** 2) * (arb(3) ** (-122))
     assert kp_univ_int <= 1 and kp_univ_bdry <= 1
-    # (B) Universal bulk fac_bulk and B_bulk (all d >= 3):
-    fac_b_u = 2916 * (arb(33) / 10).exp() * (arb(10) ** (-32)) * (arb(3) ** (-24))
+    # (B) Universal bulk fac_bulk, B_bulk <= a_kp, c_b*B_bulk <= 0.01, and c_2 N_d B_bulk (all d >= 3):
+    fac_b_u = 2916 * (arb(33) / 10).exp() * (arb(10) ** (-64)) * (arb(3) ** (-56))
     assert fac_b_u < arb(1) / 5
-    b_bulk_univ = 4096 * e1 * (arb(10) ** (-192)) * ((2916 * (arb(33) / 10).exp()) ** 6) * (arb(3) ** (-140))
+    b_bulk_over_akp_u = 64 * e1 * (arb(10) ** (-384)) * ((2916 * (arb(33) / 10).exp()) ** 6) * (arb(3) ** (-335))
+    assert b_bulk_over_akp_u <= 1
+    cb_bbulk_u = arb(20) * e1 * (arb(10) ** (-384)) * ((2916 * (arb(33) / 10).exp()) ** 6) * (arb(3) ** (-336))
+    assert cb_bbulk_u <= arb(1) / 100
+    b_bulk_univ = 4096 * e1 * (arb(10) ** (-384)) * ((2916 * (arb(33) / 10).exp()) ** 6) * (arb(3) ** (-332))
     assert b_bulk_univ <= arb(1) / 1000
-    # (C) Universal single-side bare defect with E_arch (all d >= 3; f1 d-exp -43, f2 d-exp -41):
+    # (C) Universal single-side bare defect with E_arch (all d >= 3; f1 d-exp -107, f2 d-exp -105):
     gb_U1 = arb(4) * arb(6) / 11
     gb_U2 = arb(4) * arb(96) / 11
     gb_const = arb(8) * e1 * M1_u / (arb(4) / 5)
     cm_const = (arb(135) / 100).exp() * (54 ** 3) * 16
-    f1_u = (arb(10) ** (-64)) * (arb(3) ** (-43)) * (gb_const ** 5) * 243 * gb_U1.exp() * cm_const
-    f2_u = (arb(10) ** (-64)) * (arb(3) ** (-41)) * gb_const * 216 * 8 * gb_U2.exp() * cm_const
+    f1_u = (arb(10) ** (-128)) * (arb(3) ** (-107)) * (gb_const ** 5) * 243 * gb_U1.exp() * cm_const
+    f2_u = (arb(10) ** (-128)) * (arb(3) ** (-105)) * gb_const * 216 * 8 * gb_U2.exp() * cm_const
     fm_u = f1_u.max(f2_u)
     assert fm_u < arb(1) / 10000
     b_bare_u = 2880 * (arb(1) / 100).exp() * (fm_u / (1 - fm_u))  # 2 * 1440 = 2880
     assert arb(5) * b_bulk_univ <= arb(1) / 10
     assert arb(41) / 10 * b_bulk_univ + (4 * 32 * 2 * (arb(3) ** 3) + 16) * b_bare_u <= arb(1) / 10
     assert b_bare_u + b_bulk_univ <= arb(5) / 1000
-    # (D1) Universal corner (P_in^sh = empty, with E_arch; d-exp -19, fm_cor d-exp -53):
+    # (D1) Universal corner (P_in^sh = empty, with E_arch; d-exp -83, fm_cor d-exp -117):
     gc_U0 = arb(3) / 7 * arb(438) / 11
     gc_Um = arb(3) / 7 * arb(102) / 11
     gc_const = arb(8) * e1 * M1_u / (arb(3) / 10)
     fm_cor_u = (
-        (arb(10) ** (-64)) * (arb(3) ** (-53))
+        (arb(10) ** (-128)) * (arb(3) ** (-117))
         * (gc_const ** 5) * (81 ** 2) * 8 * 8
         * (gc_Um + 1 + arb(1) / 10 + arb(4) / 10 + arb(1) / 10 + arb(1) / 100).exp()
     )
     assert fm_cor_u < arb(1) / 5
     univ_cor_ratio = (
-        (arb(10) ** (-64)) * (arb(3) ** (-19))
+        (arb(10) ** (-128)) * (arb(3) ** (-83))
         * (gc_const ** 14) * (arb(2) ** 14) * 12
         * (81 ** 4) * (3 ** 10) * (2 ** 10) * 8 * 66
         * (gc_U0 + gc_Um + arb(1) / 100 + arb(1) / 10 + arb(12) / 10 + arb(1) / 100 + arb(1) / 2
@@ -1179,28 +1240,55 @@ def _verify_part4_certified_bounds(tamper: str | None = None) -> None:
         * (arb(5) / 4)
     )
     assert (arb(4) / 3) * univ_cor_ratio < arb(1) / 4
-    # (D2) Universal corner (P_in^sh != empty) for d >= 10 (d=3..9 verified individually above!):
+    # (D2) Universal corner (P_in^sh != empty, disjoint split) for d >= 10 (d=3..9 verified individually above!):
     d0 = arb(10)
+    eps_in_u = arb(1) / 100
+    lam_in_u = 1 - eps_in_u
+    x_in_u = arb(1) / 5
     c_den = arb(8) - arb(13) / d0
-    g_u_in = (arb(18) / c_den).exp()
-    b3_u = (arb(10) ** (-64)) * (arb(3) ** (-63))
-    M1_in_u = arb(101) / 100 * (3 + (arb(1) / 100).exp() * b3_u * (3 * e1 - 4))
-    assert M1_in_u <= arb(304) / 100
-    eta_c_in = arb(80) / 9 * e1 * M1_in_u * (arb(1) / 100).exp()
-    e_edge_u = (arb(22) / 100).exp()
-    gap_f_u = arb(101) / 100
-    c_step_u = 81 * (eta_c_in ** 4) * g_u_in * 4 * (64 ** 2) * 4 * (e_edge_u ** 5) * (gap_f_u ** 5)
-    c_pref_u = 48 * 81 * (eta_c_in ** 4) * (g_u_in ** 2) * 4 * (e_edge_u ** 2) * (arb(1) / 100).exp() * (gap_f_u ** 2)
+    g_u_in = (2 * x_in_u / ((1 - x_in_u) * c_den)).exp()
+    b3_u = (arb(10) ** (-p_exp)) * (arb(3) ** (-(p_exp - 1)))
+    r0_in_u = (arb(2) / 100).exp() * (b3_u ** eps_in_u)
+    assert r0_in_u <= 1
+    M1_in_u = arb(101) / 100 * (3 + r0_in_u * (3 * e1 - 4))
+    assert M1_in_u <= arb(32) / 10
+    eta_c_in = arb(8) * e1 * M1_in_u * (arb(2) / 100).exp() / x_in_u
+    eta_p_c = eta_c_in * (arb(2) / 10).exp()
+    assert arb(1) / 1000 + arb(16) / 2400 + arb(1) / 100 <= arb(2) / 100
+    e_edge_u = (arb(12) / 100).exp()
+    gap_f_u = arb(1001) / 1000
+    trig_cube_u = 1 + 2 * (g_u_in ** 8) * e_edge_u * gap_f_u
+    t_real_u = trig_cube_u ** 3
+    assert t_real_u / (t_real_u - 1) <= arb(102) / 100
+    e2_fac_c = 1 + 4 * (g_u_in ** 8) * e_edge_u * gap_f_u
+    arch_fac_c = 1 + 4 * e_edge_u * gap_f_u
+    bdry_c = (arb(10) ** 7) * (e2_fac_c ** 8) * (arch_fac_c ** 7)
+    c_step_u = (
+        81 * (eta_p_c ** 4) * g_u_in * (arb(204) / 100 * (t_real_u ** 2))
+        * 2 * e_edge_u * gap_f_u * (arb(10) ** (arb(p_exp) * eps_in_u))
+    )
+    c_pref_u = (
+        48 * 81 * (eta_p_c ** 4) * (g_u_in ** 2) * 8 * (e_edge_u ** 2)
+        * (arb(1) / 100).exp() * (gap_f_u ** 2) * (4 * (t_real_u ** 10))
+        * bdry_c * (arb(10) ** (arb(4 * p_exp) * eps_in_u))
+    )
     tot_in_u = arb(0)
     for k in range(2, 13):
         m = (k + 3) // 4
-        de = 11 + 6 * k - 63 * m
+        de = arb(41) + arb(4 * p_exp) * eps_in_u + (arb(4) + arb(p_exp) * eps_in_u) * k + (1 - arb(p_exp) * lam_in_u) * m
         assert de < 0
-        tot_in_u += c_pref_u * (c_step_u ** k) * ((eta_c_in * (arb(10) ** (-64))) ** m) * (d0 ** de)
-    rho1_in_u = c_step_u * ((eta_c_in * (arb(10) ** (-64))) ** (arb(1) / 4)) * (d0 ** (arb(6) - arb(63) / 4))
-    tail_in_u = c_pref_u * (d0 ** 11) * (rho1_in_u ** 13) / (1 - rho1_in_u)
-    rho2_in_u = 16 * (g_u_in ** 8) * e_edge_u * ((eta_c_in * (arb(10) ** (-64))) ** (arb(1) / 6)) * (d0 ** (2 + arb(1) / 6 - arb(64) / 6))
-    rho_arch_in_u = 8 * e_edge_u * ((eta_c_in * (arb(10) ** (-64))) ** (arb(1) / 3)) * (d0 ** (2 + arb(1) / 3 - arb(64) / 3))
+        tot_in_u += c_pref_u * (c_step_u ** k) * (eta_p_c ** m) * (arb(10) ** (-(arb(p_exp) * lam_in_u * m))) * (d0 ** de)
+    de_rho1 = arb(4) + arb(p_exp) * eps_in_u + (1 - arb(p_exp) * lam_in_u) / 4
+    assert de_rho1 < 0
+    rho1_in_u = c_step_u * (eta_p_c ** (arb(1) / 4)) * (arb(10) ** (-(arb(p_exp) * lam_in_u / 4))) * (d0 ** de_rho1)
+    assert rho1_in_u < arb(1) / 10
+    tail_in_u = c_pref_u * (d0 ** (arb(41) + arb(4 * p_exp) * eps_in_u)) * (rho1_in_u ** 13) / (1 - rho1_in_u)
+    de_rho2 = arb(2) + (1 - arb(p_exp) * lam_in_u) / 6
+    assert de_rho2 < 0
+    rho2_in_u = 16 * (g_u_in ** 8) * e_edge_u * ((eta_p_c * (arb(10) ** (-(arb(p_exp) * lam_in_u)))) ** (arb(1) / 6)) * (d0 ** de_rho2)
+    rho_arch_in_u = 8 * e_edge_u * ((eta_p_c * (arb(10) ** (-(arb(p_exp) * lam_in_u)))) ** (arb(1) / 6)) * (d0 ** de_rho2)
+    trig_in_u = t_real_u * ((eta_p_c * (arb(10) ** (-(arb(p_exp) * lam_in_u)))) ** (arb(3) / 8)) * (d0 ** (arb(3) / 8 * (1 - arb(p_exp) * lam_in_u)))
+    assert trig_in_u < arb(1) / 100 and 2 * trig_in_u < arb(1) / 2
     assert rho2_in_u + rho_arch_in_u < arb(1) / 1000
     assert 1 / (1 - rho2_in_u - rho_arch_in_u) <= gap_f_u
     assert (arb(4) / 3) * 2 * (tot_in_u + tail_in_u) < arb(1) / 4
@@ -1209,13 +1297,13 @@ def _verify_part4_certified_bounds(tamper: str | None = None) -> None:
     assert (arb(33) / 10000).exp() - 1 <= (arb(11) / 10) * (arb(33) / 10000)
     assert (arb(4) / 3) * univ_cor_ratio + arb(1) / 4 + arb(1) / 2 < 1
     # (F) Universal w(1,1; beta) >= beta/6 with alpha_C <= 5|beta| => 41 e d |beta|:
-    w_q_u = 41 * e1 * (arb(10) ** (-64)) * (arb(3) ** (-63))
+    w_q_u = 41 * e1 * (arb(10) ** (-128)) * (arb(3) ** (-127))
     assert w_q_u < arb(1) / 2
-    w_tail_ratio_u = 32 * (arb(4) / 100).exp() * ((41 * e1) ** 5) * (arb(10) ** (-256)) * (arb(3) ** (-251))
+    w_tail_ratio_u = 32 * (arb(4) / 100).exp() * ((41 * e1) ** 5) * (arb(10) ** (-512)) * (arb(3) ** (-507))
     assert w_tail_ratio_u <= arb(1) / 12
     assert (arb(-4) / 100).exp() >= arb(3) / 4
     # (G) Universal G_mac^big (|C| >= 17n) and G_mac^sm (|C| < 17n, FULL 20n N_inc, n/160-18, theta=0.05, eps_j=0.01, rest=0.94):
-    big_base_u = (arb(12) / 100).exp() * 16 * (arb(3) ** 16) * ((82 * e1) ** 17) * (arb(10) ** (-64)) * (arb(3) ** (-47))
+    big_base_u = (arb(12) / 100).exp() * 16 * (arb(3) ** 16) * ((82 * e1) ** 17) * (arb(10) ** (-128)) * (arb(3) ** (-111))
     assert big_base_u < arb(1) / 10
     r0_mac_u = (arb(1) / 100).exp() * (b3_u ** (arb(1) / 100))
     assert r0_mac_u <= 1
@@ -1224,25 +1312,26 @@ def _verify_part4_certified_bounds(tamper: str | None = None) -> None:
     eta_m_u = arb(10) * e1 * (arb(36) / 10) * (arb(1) / 100).exp()
     exp1_u = arb(94) / 400 - arb(1) / 100   # 9/40 = 0.225
     exp2_u = arb(94) / 400                   # 47/200 = 0.235
-    trig_mac_u = 64 * (eta_m_u ** (arb(3) / 8)) * ((arb(10) ** (-64)) ** (arb(94) / 100 * arb(3) / 8)) * (arb(3) ** (arb(3) / 8 - 64 * arb(94) / 100 * arb(3) / 8))
+    t_real_mac_u = (1 + 2 * arb(8).exp()) ** 3
+    trig_mac_u = t_real_mac_u * (eta_m_u ** (arb(3) / 8)) * ((arb(10) ** (-128)) ** (arb(94) / 100 * arb(3) / 8)) * (arb(3) ** (arb(3) / 8 - 128 * arb(94) / 100 * arb(3) / 8))
     assert trig_mac_u < arb(1) / 100
     rho1_mac_u = (
-        81 * (eta_m_u ** 4) * gb_U1.exp() * 4 * (64 ** 2) * 4
+        81 * (eta_m_u ** 4) * gb_U1.exp() * 4 * (t_real_mac_u ** 2) * 4
         * (eta_m_u ** (arb(1) / 4))
-        * ((arb(10) ** (-64)) ** exp1_u)
-        * (arb(3) ** (6 + arb(1) / 4 - 64 * exp1_u))
+        * ((arb(10) ** (-128)) ** exp1_u)
+        * (arb(3) ** (6 + arb(1) / 4 - 128 * exp1_u))
     )
     rho2_mac_u = (
         16 * gb_U2.exp()
         * (eta_m_u ** (arb(1) / 2))
-        * ((arb(10) ** (-64)) ** exp2_u)
-        * (arb(3) ** (2 + arb(1) / 2 - 64 * exp2_u))
+        * ((arb(10) ** (-128)) ** exp2_u)
+        * (arb(3) ** (2 + arb(1) / 2 - 128 * exp2_u))
     )
     lhs_mac_u = arb(1) / 120 + arb(1) / 10000 + 4 * (rho1_mac_u + rho2_mac_u)
     rhs_mac_u = arb(5) / 100 / 160 * (arb(1) / b3_u).log()
     assert rhs_mac_u - lhs_mac_u > arb(25) / 1000
     print(
-        f"  Universal all-d>=3 certification at beta_*(d)=(10d)^-64: "
+        f"  Universal all-d>=3 certification at beta_*(d)=(10d)^-128: "
         f"u_kp<={outward_upper_str(u_kp_u, 3)}, "
         f"fac_b<={outward_upper_str(fac_b_u, 3)}, "
         f"fm<={outward_upper_str(fm_u, 3)}, "
@@ -1277,6 +1366,7 @@ def _run_tamper_tests() -> None:
         ("a1_bound", "claiming false inequality a_1(b) > b"),
         ("kp_fail", "forcing impossible Kotecky-Preiss target <= 0"),
         ("gmac_fail", "forcing impossible G_mac^sm exponent target <= 0"),
+        ("ec_in_p64_fail", "testing disjoint Ec_bare_in bound at old beta_*(5) = 50^{-64}"),
         ("beta_too_large", "setting beta_*(3) = 1/2"),
     ]
     for code, desc in cases:
